@@ -209,8 +209,27 @@ static Blob make_dds(const unsigned char *source, int size) {
   return b;
 }
 
-int avatar_create(const void *png, size_t len, Blob *out, char *error,
-                  size_t cap) {
+static void apply_circle_mask(unsigned char *pixels) {
+  for (int y = 0; y < 440; y++) {
+    for (int x = 0; x < 440; x++) {
+      double dx = (x + 0.5) - 220.0;
+      double dy = (y + 0.5) - 220.0;
+      double d2 = dx * dx + dy * dy;
+      unsigned char *p = pixels + (y * 440 + x) * 4;
+      if (d2 >= 48400.0) {
+        p[0] = p[1] = p[2] = p[3] = 0;
+      } else if (d2 > 47961.0) {
+        double cov = (48400.0 - d2) / 439.0;
+        p[3] = (unsigned char)(p[3] * cov + 0.5);
+        if (!p[3])
+          p[0] = p[1] = p[2] = 0;
+      }
+    }
+  }
+}
+
+int avatar_create(const void *png, size_t len, int circle, Blob *out,
+                  char *error, size_t cap) {
   Blob input = {(unsigned char *)png, len};
   memset(out, 0, sizeof(*out));
   if (!png_valid(&input)) {
@@ -221,6 +240,8 @@ int avatar_create(const void *png, size_t len, Blob *out, char *error,
   unsigned char *pixels = stbi_load_from_memory(png, (int)len, &w, &h, &c, 4);
   if (!pixels)
     goto memory;
+  if (circle)
+    apply_circle_mask(pixels);
   /* Re-encode so uploaded PNG metadata is not carried into the package. */
   unsigned char *clean =
       stbi_write_png_to_mem(pixels, 440 * 4, 440, 440, 4, &pnglen);
@@ -261,6 +282,28 @@ int avatar_create(const void *png, size_t len, Blob *out, char *error,
 memory:
   snprintf(error, cap, "Could not allocate or encode avatar data.");
   return -1;
+}
+
+int avatar_apply_circle(Avatar *a, char *error, size_t cap) {
+  const Blob *png = NULL;
+  for (int i = 0; i < a->count; i++)
+    if (!strcmp(a->entries[i].name, "avatar.png"))
+      png = &a->entries[i].blob;
+  if (!png) {
+    snprintf(error, cap, "Avatar package is missing avatar.png.");
+    return -1;
+  }
+  Blob zip = {0};
+  Avatar masked = {0};
+  if (avatar_create(png->data, png->size, 1, &zip, error, cap) ||
+      avatar_open(zip.data, zip.size, &masked, error, cap)) {
+    free(zip.data);
+    return -1;
+  }
+  free(zip.data);
+  avatar_free(a);
+  *a = masked;
+  return 0;
 }
 
 /* Stage images and back up originals before changing profile files. Existing

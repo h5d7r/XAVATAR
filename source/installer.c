@@ -84,15 +84,14 @@ int main(int argc, char **argv) {
   char path[1100], error[1700];
   xa_path(path, sizeof(path), "/data/XAVATAR");
   if (xa_mkdirs(path)) {
-    xa_notify("XAVATAR installer could not access /data/XAVATAR");
+    xa_notify("XAVATAR Installer v" XA_VERSION " installation failed");
     return 1;
   }
-  xa_notify("XAVATAR installer activated");
   if (install_payload(error, sizeof(error))) {
-    xa_notify(error);
+    xa_log(error);
+    xa_notify("XAVATAR Installer v" XA_VERSION " installation failed");
     return 1;
   }
-  xa_notify(
-      "XAVATAR installed to /data/payloads/XAVATAR.elf. Starting port 4002.");
+  xa_notify("XAVATAR Installer v" XA_VERSION " installed to /data/payloads");
   return xa_run();
 }

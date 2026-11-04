@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#06060e" />
-    <title>XAVATAR · Make it yours</title>
+    <meta name="theme-color" content="#07090e" />
+    <title>XAVATAR</title>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="icon" type="image/png" href="/logo.png" />
     <script src="/i18n.js" defer></script>
@@ -50,11 +50,17 @@
       <symbol id="i-power" viewBox="0 0 24 24">
         <path d="M12 2v10M6.3 5.8a9 9 0 1 0 11.4 0" />
       </symbol>
+      <symbol id="i-square" viewBox="0 0 24 24">
+        <rect x="4" y="4" width="16" height="16" rx="3" />
+      </symbol>
+      <symbol id="i-circle" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" />
+      </symbol>
     </svg>
     <header class="topbar">
       <a class="brand" href="/" aria-label="XAVATAR home"
         ><span class="brand-mark"><img src="/logo.png" alt="" /></span
-        ><span>XAVATAR<small>PS4 AVATAR STUDIO</small></span></a
+        ><span class="brand-title">XAVATAR</span></a
       >
       <nav class="tabs" aria-label="Main navigation">
         <button class="tab active" data-view="create" aria-current="page">
@@ -67,10 +73,6 @@
       <div class="service-controls">
         <label class="sr-only" for="languageSelect">Language</label>
         <select id="languageSelect" aria-label="Language"></select>
-        <button class="connection" id="connection" title="Check connection">
-          <span class="dot"></span><span id="connectionText">Connecting…</span
-          ><span class="port">:4002</span>
-        </button>
         <button
           class="updates"
           id="checkUpdates"
@@ -113,13 +115,8 @@
       <section id="createView" aria-labelledby="createTitle">
         <div class="page-heading">
           <div>
-            <p class="eyebrow"><span></span> YOUR PROFILE. YOUR IDENTITY.</p>
-            <h1 id="createTitle">Make it <span>yours.</span></h1>
+            <h1 id="createTitle">Create your avatar</h1>
             <p class="intro">Turn any image into your next PS4 avatar.</p>
-          </div>
-          <div class="edition">
-            <span>LOCAL CREATION</span><strong>One image. Every size.</strong
-            ><small>Built for your console, right in your browser.</small>
           </div>
         </div>
         <div class="section-label">
@@ -133,13 +130,7 @@
                 ><svg><use href="#i-upload" /></svg></span
               ><span class="choice-dot"></span></span
             ><strong>Install without saving</strong>
-            <p>
-              Create and apply an avatar directly. <br />No package left in your
-              library.
-            </p>
-            <span class="workflow-tag"
-              >JUST FOR NOW <svg><use href="#i-arrow" /></svg
-            ></span>
+            <p>Create and apply an avatar directly.</p>
           </button>
           <button class="workflow" data-mode="save" aria-pressed="false">
             <span class="workflow-top"
@@ -147,13 +138,7 @@
                 ><svg><use href="#i-save" /></svg></span
               ><span class="choice-dot"></span></span
             ><strong>Create XAVATAR file</strong>
-            <p>
-              Save a reusable avatar package. <br />Install it whenever you
-              want.
-            </p>
-            <span class="workflow-tag"
-              >BUILD YOUR COLLECTION <svg><use href="#i-arrow" /></svg
-            ></span>
+            <p>Save a reusable avatar package.</p>
           </button>
           <button
             class="workflow selected"
@@ -163,16 +148,9 @@
             <span class="workflow-top"
               ><span class="icon-tile"
                 ><svg><use href="#i-spark" /></svg></span
-              ><span class="recommended">ALL IN ONE</span
               ><span class="choice-dot"></span></span
             ><strong>Create &amp; install</strong>
-            <p>
-              Apply your new look and keep a copy. <br />The best of both
-              worlds.
-            </p>
-            <span class="workflow-tag"
-              >READY NOW. SAVED FOR LATER. <svg><use href="#i-arrow" /></svg
-            ></span>
+            <p>Apply your avatar and keep a copy.</p>
           </button>
         </div>
         <div class="section-label editor-label">
@@ -186,7 +164,7 @@
               <h3 id="imageTitle">
                 <svg><use href="#i-image" /></svg>Your image
               </h3>
-              <span class="pill">SQUARE CROP</span>
+              <span class="pill" id="cropShapeBadge">SQUARE CROP</span>
             </div>
             <div id="dropzone" class="dropzone">
               <div class="drop-inner">
@@ -196,8 +174,8 @@
                 <h3>Start with an image</h3>
                 <p>Drop it here, or choose one from your device.</p>
                 <button class="btn primary" id="chooseImage">
-                  <svg><use href="#i-image" /></svg>Choose image</button
-                >
+                  <svg><use href="#i-image" /></svg>Choose image
+                </button>
                 <div class="url-divider"><span>Or use an image link</span></div>
                 <div class="url-input">
                   <input
@@ -243,19 +221,15 @@
               accept="image/png,image/jpeg,image/webp,image/gif"
               hidden
             />
-            <div class="image-footnote">
-              <svg><use href="#i-check" /></svg>All four PS4 texture sizes are
-              created automatically.
-            </div>
           </section>
           <section class="panel settings-panel" aria-labelledby="finishTitle">
             <div class="panel-header">
-              <h3 id="finishTitle">The finishing touches</h3>
-              <span class="step-count">ALMOST YOURS</span>
+              <h3 id="finishTitle">Avatar settings</h3>
+              <span class="pill">440 × 440 · DXT5</span>
             </div>
             <div class="settings-body">
               <div class="profile-preview">
-                <div class="avatar-ring">
+                <div class="avatar-ring" id="avatarRing">
                   <img
                     id="profilePreview"
                     alt="Profile avatar preview"
@@ -264,8 +238,31 @@
                 </div>
                 <div>
                   <span class="micro">PROFILE PREVIEW</span
-                  ><strong id="previewName">Your next identity</strong
-                  ><small>Made by you. Ready for PS4.</small>
+                  ><strong id="previewName">Select a PS4 user</strong
+                  ><small id="previewShapeText">Square</small>
+                </div>
+              </div>
+              <div class="field" id="shapeField">
+                <label>Avatar shape</label>
+                <div class="shape-options" role="group" aria-label="Avatar shape">
+                  <button
+                    type="button"
+                    class="shape-option selected"
+                    data-shape="square"
+                    aria-pressed="true"
+                  >
+                    <svg><use href="#i-square" /></svg><span>Square</span>
+                    <span class="choice-dot"></span>
+                  </button>
+                  <button
+                    type="button"
+                    class="shape-option"
+                    data-shape="circle"
+                    aria-pressed="false"
+                  >
+                    <svg><use href="#i-circle" /></svg><span>Circle</span>
+                    <span class="choice-dot"></span>
+                  </button>
                 </div>
               </div>
               <div class="field" id="userField">
@@ -295,13 +292,6 @@
                 </div>
                 <small>Saved to <span class="path">/data/AVATARS</span></small>
               </div>
-              <div class="output-details">
-                <span>PACKAGE OUTPUT</span>
-                <div>
-                  <b>440</b><i>·</i><b>260</b><i>·</i><b>128</b><i>·</i><b>64</b
-                  ><small>PX</small><span class="pill">DXT5</span>
-                </div>
-              </div>
               <button
                 id="createButton"
                 class="btn primary create-button"
@@ -321,17 +311,16 @@
       <section id="libraryView" aria-labelledby="libraryTitle" hidden>
         <div class="page-heading">
           <div>
-            <p class="eyebrow"><span></span> A COLLECTION OF YOU</p>
-            <h1 id="libraryTitle">Your avatar <span>library.</span></h1>
-            <p class="intro">Saved looks, ready for a new home.</p>
+            <h1 id="libraryTitle">Library</h1>
+            <p class="intro">Manage and install saved avatar packages.</p>
           </div>
           <div class="library-heading-actions">
-          <button class="btn" id="uploadAvatar">
-            <svg><use href="#i-upload" /></svg>Upload XAVATAR
-          </button>
-          <button class="btn primary" id="newAvatar">
-            <svg><use href="#i-spark" /></svg>Create an avatar
-          </button>
+            <button class="btn" id="uploadAvatar">
+              <svg><use href="#i-upload" /></svg>Upload XAVATAR
+            </button>
+            <button class="btn primary" id="newAvatar">
+              <svg><use href="#i-spark" /></svg>Create an avatar
+            </button>
           </div>
         </div>
         <div class="library-tools">
@@ -358,7 +347,7 @@
           <span class="empty-icon"
             ><svg><use href="#i-grid" /></svg
           ></span>
-          <h2>Your next look starts here.</h2>
+          <h2>No saved avatars</h2>
           <p>Create and save your first avatar to start your collection.</p>
           <button class="btn primary" id="emptyCreate">
             Create an avatar <svg><use href="#i-arrow" /></svg>
@@ -368,11 +357,7 @@
       </section>
     </main>
     <footer>
-      <span><span class="mini-mark">X</span> XAVATAR <b>1.1.0</b></span
-      ><span
-        >MADE FOR YOUR PS4<span class="footer-dot">·</span> MAKE IT
-        PERSONAL.</span
-      ><span id="footerStatus">Waiting for payload</span>
+      <span>XAVATAR <b>1.2.0</b></span>
     </footer>
     <div class="modal-overlay" id="cropModal" hidden>
       <section
@@ -383,8 +368,7 @@
       >
         <div class="modal-header">
           <div>
-            <p class="eyebrow">FRAME YOUR IDENTITY</p>
-            <h2 id="cropTitle">Find your perfect crop.</h2>
+            <h2 id="cropTitle">Edit crop</h2>
           </div>
           <button
             class="close"
@@ -402,7 +386,7 @@
               height="440"
               aria-label="Square crop preview. Drag to reposition, or use the position sliders."
             ></canvas>
-            <div class="crop-guides" aria-hidden="true"></div>
+            <div class="crop-guides" id="cropGuides" aria-hidden="true"></div>
             <span class="crop-corner tl"></span
             ><span class="crop-corner br"></span>
           </div>
@@ -454,7 +438,7 @@
         aria-labelledby="installTitle"
       >
         <div class="modal-header">
-          <h2 id="installTitle">Give this avatar a home.</h2>
+          <h2 id="installTitle">Install avatar</h2>
           <button
             class="close"
             data-close="installModal"
@@ -467,6 +451,29 @@
           <img id="installPreview" alt="Selected library avatar" /><strong
             id="installName"
           ></strong>
+          <div class="field install-shape-field">
+            <label>Avatar shape</label>
+            <div class="shape-options" role="group" aria-label="Avatar shape">
+              <button
+                type="button"
+                class="shape-option selected"
+                data-install-shape="square"
+                aria-pressed="true"
+              >
+                <svg><use href="#i-square" /></svg><span>Square</span>
+                <span class="choice-dot"></span>
+              </button>
+              <button
+                type="button"
+                class="shape-option"
+                data-install-shape="circle"
+                aria-pressed="false"
+              >
+                <svg><use href="#i-circle" /></svg><span>Circle</span>
+                <span class="choice-dot"></span>
+              </button>
+            </div>
+          </div>
           <p>Select the user you want to install this avatar for.</p>
           <label class="sr-only" for="installUser">PS4 user</label
           ><select id="installUser">

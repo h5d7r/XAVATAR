@@ -13,6 +13,8 @@
   if (languageChoice !== "auto" && !Object.prototype.hasOwnProperty.call(window.XaI18n.languages, languageChoice)) languageChoice = "auto";
   var state = {
     mode: "both",
+    shape: "square",
+    installShape: "square",
     connected: false,
     hostTest: false,
     systemLanguage: "en",
@@ -45,6 +47,8 @@
   var context = canvas.getContext("2d");
 
   function toast(text, error) {
+    var box = $("toasts");
+    box.textContent = "";
     var item = document.createElement("div");
     item.className = "toast" + (error ? " error" : "");
     var label = document.createElement("span");
@@ -57,11 +61,10 @@
     };
     item.appendChild(label);
     item.appendChild(close);
-    $("toasts").appendChild(item);
-    if (!error)
-      setTimeout(function () {
-        item.remove();
-      }, 9000);
+    box.appendChild(item);
+    setTimeout(function () {
+      item.remove();
+    }, error ? 5000 : 3200);
   }
 
   async function api(path, options) {
@@ -110,26 +113,11 @@
   function setConnection(online, test) {
     state.connected = online;
     state.hostTest = !!test;
-    $("connection").classList.toggle("online", online);
-    $("connectionText").textContent = online
-      ? test
-        ? t("Host test connected")
-        : t("Payload connected")
-      : state.stopped
-        ? t("Service stopped")
-        : t("Payload offline");
     $("connectionBanner").hidden = online;
     $("connectionMessage").textContent = state.stopped
       ? t("XAVATAR is stopped. Load the payload again on your PS4 to reopen port 4002.")
       : t("Cannot reach the payload. Check that XAVATAR is running on your PS4.");
     $("reconnect").textContent = state.stopped ? t("Check again") : t("Reconnect");
-    $("footerStatus").textContent = online
-      ? test
-        ? t("LOCAL TEST · PORT 4002")
-        : t("CONNECTED · PORT 4002")
-      : state.stopped
-        ? t("STOPPED · PORT 4002 CLOSED")
-        : t("PAYLOAD OFFLINE");
     updateAction();
   }
 
@@ -249,7 +237,7 @@
         populateUsers($("userSelect"), $("userSelect").value);
         populateUsers($("installUser"), $("installUser").value);
         $("userHelp").textContent = state.users.length
-          ? t("Select the profile for your new look.")
+          ? t("Select a user on your PS4.")
           : t("No local users found. Refresh after signing in on your PS4.");
       } catch (error) {
         state.users = [];
@@ -310,7 +298,7 @@
     if (!avatars.length) {
       $("libraryEmpty").querySelector("h2").textContent = term
         ? t("No matching avatars.")
-        : t("Your next look starts here.");
+        : t("No saved avatars");
       $("libraryEmpty").querySelector("p").textContent = term
         ? t("Try another name or clear your search.")
         : t("Create and save your first avatar to start your collection.");
@@ -418,6 +406,42 @@
     updateAction();
   }
 
+  function setShape(value) {
+    state.shape = value === "circle" ? "circle" : "square";
+    var isCircle = state.shape === "circle";
+    document.querySelectorAll("[data-shape]").forEach(function (button) {
+      var active = button.dataset.shape === state.shape;
+      button.classList.toggle("selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    $("cropShapeBadge").textContent = t(isCircle ? "CIRCLE CROP" : "SQUARE CROP");
+    $("previewShapeText").textContent = t(isCircle ? "Circle" : "Square");
+    $("avatarRing").classList.toggle("circle", isCircle);
+    $("cropPreview").classList.toggle("circle", isCircle);
+    $("cropGuides").classList.toggle("circle", isCircle);
+    if (state.source && state.crop) {
+      buildCropBlob(function (blob) {
+        if (!blob) return;
+        state.crop = blob;
+        if (state.previewUrl) URL.revokeObjectURL(state.previewUrl);
+        state.previewUrl = URL.createObjectURL(blob);
+        $("cropPreview").src = state.previewUrl;
+        $("profilePreview").src = state.previewUrl;
+      });
+    }
+  }
+
+  function setInstallShape(value) {
+    state.installShape = value === "circle" ? "circle" : "square";
+    var isCircle = state.installShape === "circle";
+    document.querySelectorAll("[data-install-shape]").forEach(function (button) {
+      var active = button.dataset.installShape === state.installShape;
+      button.classList.toggle("selected", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    $("installPreview").classList.toggle("circle", isCircle);
+  }
+
   function validName(input) {
     return /^[A-Za-z0-9_-][A-Za-z0-9 _-]{0,91}$/.test(
       (input || $("filename")).value.trim(),
@@ -441,6 +465,9 @@
     $("uploadAvatar").disabled = !state.connected || state.busy;
     $("uploadButton").disabled = !state.connected || state.busy || !$("packageInput").files.length || !validName($("packageName"));
     $("deleteButton").disabled = !state.connected || state.busy;
+    document.querySelectorAll("[data-shape],[data-install-shape]").forEach(function (button) {
+      button.disabled = state.busy;
+    });
     $("libraryGrid").querySelectorAll("button").forEach(function (button) {
       button.disabled = !state.connected || state.busy || button.dataset.invalid === "true";
     });
@@ -448,7 +475,13 @@
       return u.id === $("userSelect").value;
     });
     $("previewName").textContent =
-      name && needUser ? name.name : t("Your next identity");
+      name && needUser ? name.name : t("Select a PS4 user");
+    $("cropShapeBadge").textContent = t(
+      state.shape === "circle" ? "CIRCLE CROP" : "SQUARE CROP",
+    );
+    $("previewShapeText").textContent = t(
+      state.shape === "circle" ? "Circle" : "Square",
+    );
     $("installButton").disabled =
       !state.connected || !$("installUser").value || state.busy;
     $("actionHint").textContent = !state.connected
@@ -749,10 +782,28 @@
     state.y = Number(this.value);
     drawCrop();
   };
+  function buildCropBlob(callback) {
+    drawCrop();
+    if (state.shape !== "circle") {
+      canvas.toBlob(callback, "image/png");
+      return;
+    }
+    var out = document.createElement("canvas");
+    out.width = 440;
+    out.height = 440;
+    var outCtx = out.getContext("2d");
+    outCtx.beginPath();
+    outCtx.arc(220, 220, 220, 0, Math.PI * 2);
+    outCtx.closePath();
+    outCtx.clip();
+    outCtx.drawImage(canvas, 0, 0);
+    out.toBlob(callback, "image/png");
+  }
+
   $("resetCrop").onclick = resetCrop;
   $("applyCrop").onclick = function () {
     busy(t("Processing your crop…"), t("Preparing a 440 × 440 image."));
-    canvas.toBlob(function (blob) {
+    buildCropBlob(function (blob) {
       if (!blob) {
         busy("");
         toast(t("Could not process the image. Please try again."), true);
@@ -781,8 +832,8 @@
       busy("");
       closeModal("cropModal");
       updateAction();
-      toast(t("Crop ready. Your next look is taking shape."));
-    }, "image/png");
+      toast(t("Crop ready."));
+    });
   };
 
   function upload(path, blob, packageUpload) {
@@ -839,7 +890,7 @@
 
   $("createButton").onclick = async function () {
     if (this.disabled) return;
-    var path = "/api/create?mode=" + state.mode;
+    var path = "/api/create?mode=" + state.mode + "&shape=" + state.shape;
     if (state.mode !== "save")
       path += "&user=" + encodeURIComponent($("userSelect").value);
     if (state.mode !== "install")
@@ -849,7 +900,7 @@
       state.mode === "save"
         ? t("Creating your XAVATAR file…")
         : state.mode === "install"
-          ? t("Installing your new look…")
+          ? t("Installing your avatar…")
           : t("Creating & installing your avatar…"),
     );
     try {
@@ -867,6 +918,7 @@
     state.selected = name;
     $("installName").textContent = name;
     $("installPreview").src = "/api/preview?name=" + encodeURIComponent(name);
+    setInstallShape(state.installShape);
     populateUsers($("installUser"));
     openModal("installModal");
     updateAction();
@@ -876,14 +928,16 @@
     if (this.disabled) return;
     busy(
       t("Installing your avatar…"),
-      t("Applying your chosen look to the selected PS4 user."),
+      t("Keep this page open."),
     );
     try {
       var result = await api(
         "/api/install?name=" +
           encodeURIComponent(state.selected) +
           "&user=" +
-          encodeURIComponent($("installUser").value),
+          encodeURIComponent($("installUser").value) +
+          "&shape=" +
+          encodeURIComponent(state.installShape),
         { method: "POST" },
       );
       busy("");
@@ -903,6 +957,16 @@
   document.querySelectorAll("[data-mode]").forEach(function (button) {
     button.onclick = function () {
       mode(button.dataset.mode);
+    };
+  });
+  document.querySelectorAll("[data-shape]").forEach(function (button) {
+    button.onclick = function () {
+      setShape(button.dataset.shape);
+    };
+  });
+  document.querySelectorAll("[data-install-shape]").forEach(function (button) {
+    button.onclick = function () {
+      setInstallShape(button.dataset.installShape);
     };
   });
   document.querySelectorAll("[data-close]").forEach(function (button) {
@@ -949,7 +1013,6 @@
     return connect();
   }
   $("reconnect").onclick = reconnect;
-  $("connection").onclick = reconnect;
   $("stopService").onclick = async function () {
     if (this.disabled) return;
     busy(t("Stopping XAVATAR…"), t("Closing port 4002 and ending the payload."));
@@ -999,9 +1062,11 @@
     $("languageSelect").value = languageChoice;
     populateUsers($("userSelect"), $("userSelect").value);
     populateUsers($("installUser"), $("installUser").value);
-    $("userHelp").textContent = t(state.users.length ? "Select the profile for your new look." : "Select a user on your PS4.");
+    $("userHelp").textContent = t("Select a user on your PS4.");
     setConnection(state.connected, state.hostTest);
     mode(state.mode);
+    setShape(state.shape);
+    setInstallShape(state.installShape);
     renderLibrary();
     paintUpdate();
   }

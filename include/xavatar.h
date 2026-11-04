@@ -4,8 +4,7 @@
 #include <stdint.h>
 
 #define XA_PORT 4002
-#define XA_VERSION "1.1.0"
-#define XA_CREDIT "Haider A.H (c) " XA_VERSION "V"
+#define XA_VERSION "1.2.0"
 #define XA_MAX_PACKAGE (4 * 1024 * 1024)
 #define XA_MAX_PNG (2 * 1024 * 1024)
 #define XA_MAX_FETCH (8 * 1024 * 1024)
@@ -37,6 +36,7 @@ int xa_write_new(const char *path, const void *data, size_t size);
 int xa_fetch(const char *url, Blob *out, char *error, size_t cap);
 int xa_users(User *users, char *error, size_t cap);
 int xa_profile(uint32_t uid, char *path, size_t cap);
+void xa_device_ip(char *out, size_t outsz);
 void xa_notify(const char *message);
 void xa_notify_avatar(const char *message, const void *png, size_t len);
 void xa_log(const char *message);
@@ -45,10 +45,11 @@ void xa_platform_end(void);
 const char *xa_language(int *system_id);
 
 void avatar_free(Avatar *avatar);
-int avatar_create(const void *png, size_t len, Blob *zip, char *error,
-                  size_t cap);
+int avatar_create(const void *png, size_t len, int circle, Blob *zip,
+                  char *error, size_t cap);
 int avatar_open(const void *zip, size_t len, Avatar *avatar, char *error,
                 size_t cap);
+int avatar_apply_circle(Avatar *avatar, char *error, size_t cap);
 int avatar_install(Avatar *avatar, uint32_t uid, char *error, size_t cap);
 int xa_filename(const char *name);
 int xa_server(void);

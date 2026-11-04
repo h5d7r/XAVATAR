@@ -58,13 +58,14 @@ The installed ELF can be selected from your payload launcher for later sessions.
 
 ### Notifications
 
-Notifications include the developer/version line:
+On startup, the console displays the listening address and port:
 
 ```text
-Haider A.H (c) 1.1.0V
+XAVATAR v1.2.0
+Listening on YOUR-PS4-IP:4002
 ```
 
-When you create or install an avatar, the notification shows the avatar image itself. Other messages (startup, service status, and errors) use the bundled XAVATAR logo. Images are exported automatically to `/user/data/XAVATAR/`, a location intended for ShellUI image access, so no manual image transfer is needed. If icon preparation or notification submission fails, the payload falls back to the system icon while keeping the credit line.
+When you create or install an avatar, the notification shows the avatar image itself. Other messages (startup, service status, and errors) use the bundled XAVATAR logo. Images are exported automatically to `/user/data/XAVATAR/`, a location intended for ShellUI image access, so no manual image transfer is needed. If icon preparation or notification submission fails, the payload falls back to the system notification icon.
 
 ## How to Use
 
@@ -76,7 +77,7 @@ Open **`http://YOUR-PS4-IP:4002`** on a phone or computer connected to the same 
 | **Create XAVATAR file** | Save a reusable `.xavatar` package to `/data/AVATARS`. |
 | **Create & install** | Apply the avatar and save a copy to the library. |
 
-Choose an image from your device, or paste a link to one, adjust its square crop, choose a PS4 user when installing, and complete the operation. The **Library** displays saved avatars and lets you install them for any available user.
+Choose an image from your device, or paste a link to one, adjust its crop, choose whether the avatar should remain **Square** or be masked as a **Circle**, choose a PS4 user when installing, and complete the operation. The **Library** displays saved avatars and lets you install them as square or circular for any available user.
 
 ### Image links
 
@@ -98,7 +99,7 @@ The language menu defaults to **Automatic (PS4)**. The payload reads the console
 
 The 11 interface languages are **English, Arabic, French, Spanish, German, Italian, Portuguese, Russian, Turkish, Japanese and Chinese**. Arabic uses a right-to-left layout. Select a language manually at any time, or return to **Automatic (PS4)**. The preference is saved in that browser for the console's address and automatic mode checks the console language again on each status refresh. System notifications remain in English.
 
-These features are included in **v1.1.0**, available from the [Releases Page](https://github.com/h5d7r/XAVATAR/releases/latest).
+These features are included in **v1.2.0**, available from the [Releases Page](https://github.com/h5d7r/XAVATAR/releases/latest).
 
 Sign out and back in after installation to refresh the console's avatar. Existing profile metadata is preserved, and replaced images are backed up automatically.
 

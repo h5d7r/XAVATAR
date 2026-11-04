@@ -527,7 +527,7 @@ static void notify_avatar_result(const char *message, const Avatar *a) {
 }
 
 static void create_avatar(int fd, Request *r) {
-  char mode[16], name[128], error[2000], saved[1200] = "";
+  char mode[16], shape[16] = "square", name[128], error[2000], saved[1200] = "";
   uint32_t uid = 0;
   if (query(r->target, "mode", mode, sizeof(mode)) != 1 ||
       (strcmp(mode, "install") && strcmp(mode, "save") &&
@@ -535,6 +535,13 @@ static void create_avatar(int fd, Request *r) {
     message(fd, 400, "Choose install, save, or both.");
     return;
   }
+  int shape_q = query(r->target, "shape", shape, sizeof(shape));
+  if (shape_q < 0 ||
+      (shape_q == 1 && strcmp(shape, "square") && strcmp(shape, "circle"))) {
+    message(fd, 400, "Choose square or circle.");
+    return;
+  }
+  int circle = shape_q == 1 && !strcmp(shape, "circle");
   int install = strcmp(mode, "save") != 0, save = strcmp(mode, "install") != 0;
   if (install && user_id(r->target, &uid)) {
     message(fd, 400, "Select a PS4 user.");
@@ -553,7 +560,7 @@ static void create_avatar(int fd, Request *r) {
   }
   Blob zip = {0};
   Avatar avatar = {0};
-  if (avatar_create(r->body, r->length, &zip, error, sizeof(error)) ||
+  if (avatar_create(r->body, r->length, circle, &zip, error, sizeof(error)) ||
       avatar_open(zip.data, zip.size, &avatar, error, sizeof(error))) {
     free(zip.data);
     message(fd, 400, error);
@@ -695,10 +702,16 @@ static void handle(int fd, Request *r) {
     }
     if (!strcmp(path, "/api/install")) {
       uint32_t uid;
-      char error[2000];
+      char shape[16] = "square", error[2000];
       Avatar a = {0};
       if (user_id(r->target, &uid)) {
         message(fd, 400, "Select a PS4 user.");
+        return;
+      }
+      int shape_q = query(r->target, "shape", shape, sizeof(shape));
+      if (shape_q < 0 ||
+          (shape_q == 1 && strcmp(shape, "square") && strcmp(shape, "circle"))) {
+        message(fd, 400, "Choose square or circle.");
         return;
       }
       int result = library_avatar(r->target, &a, error, sizeof(error));
@@ -706,10 +719,16 @@ static void handle(int fd, Request *r) {
         message(fd, result, error);
         return;
       }
+      if (shape_q == 1 && !strcmp(shape, "circle") &&
+          avatar_apply_circle(&a, error, sizeof(error))) {
+        message(fd, 500, error);
+        avatar_free(&a);
+        return;
+      }
       if (avatar_install(&a, uid, error, sizeof(error)))
         message(fd, 500, error);
       else {
-        notify_avatar_result("XAVATAR avatar installed", &a);
+        notify_avatar_result("XAVATAR v" XA_VERSION " Avatar installed", &a);
         message(fd, 200, error);
       }
       avatar_free(&a);
@@ -738,7 +757,12 @@ int xa_server(void) {
     net_close(server);
     return -1;
   }
-  xa_notify("XAVATAR is available on port 4002");
+  char device_ip[INET_ADDRSTRLEN];
+  char notification[0x400];
+  xa_device_ip(device_ip, sizeof(device_ip));
+  snprintf(notification, sizeof(notification),
+           "XAVATAR v" XA_VERSION " Listening on %s:%d", device_ip, XA_PORT);
+  xa_notify(notification);
   while (service_running) {
     int client = net_accept(server, NULL, NULL);
     if (client < 0) {
@@ -764,7 +788,7 @@ int xa_server(void) {
     net_close(client);
   }
   net_close(server);
-  xa_notify("XAVATAR stopped. Port 4002 is closed.");
+  xa_notify("XAVATAR v" XA_VERSION " Server stopped");
   return 0;
 }
 
@@ -794,16 +818,14 @@ int xa_run(void) {
   xa_path(path, sizeof(path), "/data/XAVATAR");
   if (xa_mkdirs(path))
     return 1;
-  xa_notify("XAVATAR payload activated");
   xa_path(path, sizeof(path), "/data/AVATARS");
   if (xa_mkdirs(path) || xa_platform_init()) {
-    xa_notify("XAVATAR initialization failed");
+    xa_notify("XAVATAR v" XA_VERSION " Server stopped with error");
     return 1;
   }
-  xa_notify("XAVATAR opening port 4002");
   int result = xa_server();
   if (result)
-    xa_notify("XAVATAR service failed. Check port 4002 and filesystem access.");
+    xa_notify("XAVATAR v" XA_VERSION " Server stopped with error");
   xa_platform_end();
   return result ? 1 : 0;
 }

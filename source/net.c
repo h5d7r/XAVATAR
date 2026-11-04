@@ -88,7 +88,7 @@ static int host_fetch(const char *url, Blob *out, char *error, size_t cap) {
   char request[1200];
   int length = snprintf(request, sizeof(request),
                         "GET %s HTTP/1.0\r\nHost: %s\r\n"
-                        "User-Agent: XAVATAR/1.1\r\nAccept: image/*\r\n"
+                        "User-Agent: XAVATAR/" XA_VERSION "\r\nAccept: image/*\r\n"
                         "Connection: close\r\n\r\n",
                         path, host);
   if (length <= 0 || (size_t)length >= sizeof(request) ||
@@ -163,7 +163,7 @@ int sceHttpGetStatusCode(int, int *);
 int sceHttpReadData(int, void *, size_t);
 int sceHttpDeleteRequest(int);
 
-#define XA_HTTP_USER_AGENT "XAVATAR/1.1"
+#define XA_HTTP_USER_AGENT "XAVATAR/" XA_VERSION
 
 static int http_pool = -1, http_ssl = -1, http_ctx = -1;
 
