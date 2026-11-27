@@ -1,8 +1,18 @@
-# XAVATAR
+<div align="center">
 
-<p align="center">
-  <img src="assets/logo.png" alt="XAVATAR logo" width="240" />
-</p>
+<img src="assets/banner.png" alt="XAVATAR — PS4 Avatar Studio Payload" width="100%" />
+
+<br><br>
+
+<a href="https://github.com/h5d7r/XAVATAR/releases/latest"><img src="assets/download.png" alt="Download Latest Release" width="300" /></a>
+
+<br>
+
+**[All Releases](https://github.com/h5d7r/XAVATAR/releases)** · **[How to Run](#how-to-run)** · **[Report an Issue](https://github.com/h5d7r/XAVATAR/issues)**
+
+</div>
+
+<br>
 
 XAVATAR is an avatar studio payload for jailbroken PS4 consoles. Create, crop, save, and install custom avatars through a browser on port **4002**.
 
